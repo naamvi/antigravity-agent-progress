@@ -20,6 +20,17 @@
   --wb-line: #463d35;
   --wb-accent: #e8ac80;
 }
+:root[data-agy-workbench-theme="obsidian"] {
+  color-scheme: dark !important;
+  --wb-canvas: #101010;
+  --wb-sidebar: #141414;
+  --wb-surface: #1a1a1a;
+  --wb-raised: #242424;
+  --wb-text: #ececec;
+  --wb-muted: #9a9a9a;
+  --wb-line: #2f2f2f;
+  --wb-accent: #68a8f0;
+}
 :root[data-agy-workbench-theme="frost"] {
   color-scheme: light !important;
   --wb-canvas: #f3f6fb;
@@ -61,12 +72,14 @@
   --secondary-foreground: var(--wb-text) !important;
   --muted: var(--wb-raised) !important;
   --muted-foreground: var(--wb-muted) !important;
+  --placeholder: var(--wb-muted) !important;
   --card: var(--wb-surface) !important;
   --card-border: var(--wb-line) !important;
   --glass: var(--wb-surface) !important;
   --glass-border: var(--wb-line) !important;
   --glass-highlight: transparent !important;
   --border: var(--wb-line) !important;
+  --ring: var(--wb-accent) !important;
   --link: var(--wb-accent) !important;
   --onyx-frame: var(--wb-line) !important;
   --onyx-well: var(--wb-sidebar) !important;
@@ -86,7 +99,13 @@
 }
 :root[data-agy-workbench-theme] [data-testid="agent-input-box"] .surface-composer-card {
   background: var(--wb-surface-fill);
+  border-color: var(--wb-line) !important;
   box-shadow: inset 0 1px 0 var(--wb-edge);
+}
+:root[data-agy-workbench-theme] [data-testid="agent-input-box"] .surface-composer-card:focus-within {
+  border-color: color-mix(in srgb, var(--wb-accent) 55%, var(--wb-line)) !important;
+  outline: none !important;
+  box-shadow: inset 0 1px 0 var(--wb-edge), 0 0 0 1px color-mix(in srgb, var(--wb-accent) 28%, transparent) !important;
 }
 :root[data-agy-workbench-theme] [data-testid="home-greeting"] .home-greeting-title {
   font-family: "Songti SC", "Noto Serif CJK SC", Georgia, serif;

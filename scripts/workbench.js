@@ -94,7 +94,7 @@
     controls[key] = node;
     container.append(field(t(label), node));
   }
-  select('theme', ['system', 'slate', 'coal', 'frost', 'paper'].map(key => [key, t(key)]));
+  select('theme', ['system', 'slate', 'coal', 'obsidian', 'frost', 'paper'].map(key => [key, t(key)]));
   select('picker', ['flat', 'keys', 'native'].map(key => [key, t(key)]));
   toggle('glow', appearance);
   select('pet', ['off', 'rover', 'finch', 'sprout'].map(key => [key, t(key)]));
@@ -399,6 +399,42 @@
     return canvas;
   }
 
+  let nativeTheme = null;
+  let syncingTheme = false;
+  function syncRootDark(dark) {
+    if (!preferences) return;
+    const body = document.body;
+    if (preferences.theme === 'system') {
+      if (nativeTheme !== null) {
+        syncingTheme = true;
+        root.classList.toggle('dark', nativeTheme.dark);
+        root.classList.toggle('light', nativeTheme.light);
+        body?.classList.toggle('theme-dark', nativeTheme.bodyDark);
+        body?.classList.toggle('theme-light', nativeTheme.bodyLight);
+        syncingTheme = false;
+        nativeTheme = null;
+      }
+      return;
+    }
+    if (nativeTheme === null) {
+      nativeTheme = {
+        dark: root.classList.contains('dark'),
+        light: root.classList.contains('light'),
+        bodyDark: Boolean(body?.classList.contains('theme-dark')),
+        bodyLight: Boolean(body?.classList.contains('theme-light')),
+      };
+    }
+    const needBody = body && (body.classList.contains('theme-dark') !== dark || body.classList.contains('theme-light') === dark);
+    if (root.classList.contains('dark') !== dark || (dark && root.classList.contains('light')) || needBody) {
+      syncingTheme = true;
+      root.classList.toggle('dark', dark);
+      if (dark) root.classList.remove('light');
+      body?.classList.toggle('theme-dark', dark);
+      body?.classList.toggle('theme-light', !dark);
+      syncingTheme = false;
+    }
+  }
+
   function applyAppearance() {
     for (const [key, node] of Object.entries(controls)) {
       if (node.type === 'checkbox') node.checked = preferences[key];
@@ -408,7 +444,8 @@
     root.dataset.agyWorkbenchTheme = preferences.theme === 'system' ? (system.matches ? 'slate' : 'frost') : preferences.theme;
     root.dataset.agyWorkbenchPicker = preferences.picker;
     root.toggleAttribute('data-agy-workbench-glow', preferences.glow);
-    const dark = ['slate', 'coal'].includes(root.dataset.agyWorkbenchTheme);
+    const dark = ['slate', 'coal', 'obsidian'].includes(root.dataset.agyWorkbenchTheme);
+    syncRootDark(dark);
     const signature = `${preferences.pet}:${preferences.prop}:${dark}`;
     if (sprite.dataset.signature !== signature) {
       sprite.dataset.signature = signature;
@@ -809,6 +846,19 @@
   });
   observer.observe(document.body, {childList: true, subtree: true, attributes: true,
     attributeFilter: ['data-model-label', 'aria-expanded', 'data-sidebar-section-drop-id', 'hidden']});
+  const rootObserver = new MutationObserver(() => {
+    if (syncingTheme || !preferences || preferences.theme === 'system') return;
+    const body = document.body;
+    nativeTheme = {
+      dark: root.classList.contains('dark'),
+      light: root.classList.contains('light'),
+      bodyDark: Boolean(body?.classList.contains('theme-dark')),
+      bodyLight: Boolean(body?.classList.contains('theme-light')),
+    };
+    syncRootDark(['slate', 'coal', 'obsidian'].includes(root.dataset.agyWorkbenchTheme));
+  });
+  rootObserver.observe(root, {attributes: true, attributeFilter: ['class']});
+  if (document.body) rootObserver.observe(document.body, {attributes: true, attributeFilter: ['class']});
 
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   window.__agyWorkbench = {
@@ -833,6 +883,14 @@
     dispose() {
       abort.abort();
       observer.disconnect();
+      rootObserver.disconnect();
+      if (nativeTheme !== null) {
+        root.classList.toggle('dark', nativeTheme.dark);
+        root.classList.toggle('light', nativeTheme.light);
+        document.body?.classList.toggle('theme-dark', nativeTheme.bodyDark);
+        document.body?.classList.toggle('theme-light', nativeTheme.bodyLight);
+        nativeTheme = null;
+      }
       cancelAnimationFrame(frame);
       clearTimeout(nativeTimer);
       clearFile();
